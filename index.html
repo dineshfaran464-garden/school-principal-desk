@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Principal Desk</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1f4e78" />
+  <style>
+    :root {
+      --bg: #f3f5f8; --card: #ffffff; --ink: #17202a; --muted: #5d6d7e;
+      --accent: #1f4e78; --border: #d5dce4; --soft: #eef3f8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--accent); color: #fff;
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, select, input { font: inherit; border-radius: 8px; border: 1px solid var(--border); padding: 7px 10px; }
+    button { background: #fff; color: var(--ink); cursor: pointer; font-weight: 600; }
+    button.primary { background: #103252; color: #fff; border-color: #103252; }
+    button.danger { background: #fdecea; color: #b71c1c; border-color: #f5c6cb; }
+    button.small { padding: 4px 8px; font-size: 12px; }
+    main { max-width: 1320px; margin: 14px auto; padding: 0 12px 48px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { background: var(--soft); }
+    .badge { display: inline-block; background: var(--soft); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; font-size: 12px; margin: 2px 2px 0 0; }
+    @media print { header, .tabs, .no-print { display: none !important; } .card { border: none; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="appTitle" onclick="renameTitle()" style="cursor:pointer;" title="Tap to rename">School Principal Desk</h1>
+    <div class="toolbar">
+      <button id="exportJsonBtn" class="small">JSON Backup</button>
+      <label class="primary small" style="cursor:pointer;display:inline-flex;align-items:center;">
+        Restore <input type="file" id="importJsonInput" accept=".json" hidden />
+      </label>
+      <button onclick="window.print()" class="small">Print</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs" id="tabsBar"></div>
+
+    <!-- TAB 1: STAFF -->
+    <section id="tab_staff" class="panel">
+      <div class="card no-print">
+        <h3 style="margin:0 0 8px;" id="staffFormTitle">Staff Add / Edit</h3>
+        <form id="staffForm" class="grid-form">
+          <input type="hidden" id="editStaffId" />
+          <input id="sName" placeholder="Naam *" required />
+          <input id="sMobile" placeholder="Mobile Number" />
+          <input id="sStaffId" placeholder="Staff ID" />
+          <input id="sEmpId" placeholder="Employee ID" />
+          <input id="sSubject" placeholder="Subject (e.g. Maths)" />
+          <input id="sClass" placeholder="Class (e.g. 10-A)" />
+          <input id="sCharge" placeholder="Charge (optional)" />
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="primary" id="saveStaffBtn">Save Staff</button>
+            <button type="button" id="cancelStaffBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
+      </div>
+      <div class="card" style="overflow:auto;">
+        <table>
+          <thead><tr><th>Name</th><th>Mobile</th><th>Staff ID</th><th>Emp ID</th><th>Subject</th><th>Class</th><th>Charge</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHARGES -->
+    <section id="tab_charges" class="panel">
+      <div class="card no-print">
+        <h3 style="margin:0 0 8px;">Charges Add / Assign</h3>
+        <div class="grid-form">
+          <input type="hidden" id="editChargeId" />
+          <input id="cName" placeholder="Charge ka naam (e.g. Exam Incharge)" />
+          <select id="cStaffSelect"></select>
+          <input id="cNote" placeholder="Note (optional)" />
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="primary" id="saveChargeBtn">Save Charge</button>
+            <button type="button" id="cancelChargeBtn" style="display:none;">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow:auto;">
+        <table>
+          <thead><tr><th>Charge Name</th><th>Assigned Staff</th><th>Note</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="chargesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLASS TIMETABLE -->
+    <section id="tab_class_tt" class="panel">
+      <div class="card no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <label>Class: <select id="classTtSelect"></select></label>
+        <input id="newClassName" placeholder="Nayi class (e.g. 12-B)" style="width:160px;" />
+        <button id="addClassBtn" class="primary">+ Add Class</button>
+        <button id="addPeriodBtn">+ Period</button>
+      </div>
+      <div class="card" style="overflow:auto;" id="classTtBox"></div>
+    </section>
+
+    <!-- TAB 4: TEACHER TIMETABLE -->
+    <section id="tab_teacher_tt" class="panel">
+      <div class="card no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <label>Teacher: <select id="teacherTtSelect"></select></label>
+        <span style="font-size:13px;color:var(--muted);">Class Time Table mein assign kiye gaye periods yahan auto-show hote hain.</span>
+      </div>
+      <div class="card" style="overflow:auto;" id="teacherTtBox"></div>
+    </section>
+
+    <!-- TAB 5: TAB SETTINGS -->
+    <section id="tab_settings" class="panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Tabs ke Naam Apne Hisaab Se Badlein</h3>
+        <div id="tabRenameBox" class="grid-form"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = "school_principal_desk_v1";
+    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const DEFAULT_DATA = {
+      title: "School Principal Desk",
+      tabLabels: {
+        tab_staff: "Staff",
+        tab_charges: "Charges",
+        tab_class_tt: "Class Time Table",
+        tab_teacher_tt: "Teacher Time Table",
+        tab_settings: "Tab Names"
+      },
+      staff: [],
+      charges: [],
+      classes: ["9-A", "10-A"],
+      periodsCount: 6,
+      timetable: {}
+    };
+
+    let db = loadDB();
+    let activeTab = "tab_staff";
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_DATA, ...parsed, tabLabels: { ...DEFAULT_DATA.tabLabels, ...(parsed.tabLabels || {}) } };
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    function saveDB() {
+      localStorage.setItem(KEY, JSON.stringify(db));
+      renderAll();
+    }
+    function staffById(id) { return db.staff.find(s => s.id === id); }
+
+    window.renameTitle = () => {
+      const t = prompt("App / School ka naam likhein:", db.title);
+      if (t && t.trim()) { db.title = t.trim(); saveDB(); }
+    };
+
+    function renderTabs() {
+      document.getElementById("appTitle").textContent = db.title;
+      const bar = document.getElementById("tabsBar");
+      bar.innerHTML = Object.entries(db.tabLabels).map(([id, label]) =>
+        `<button class="tab ${id === activeTab ? "active" : ""}" onclick="switchTab('${id}')">${label}</button>`
+      ).join("");
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === activeTab));
+
+      document.getElementById("tabRenameBox").innerHTML = Object.entries(db.tabLabels).map(([id, label]) => `
+        <label>${id.replace("tab_", "").toUpperCase()}
+          <input value="${label}" onchange="db.tabLabels['${id}'] = this.value.trim() || '${label}'; saveDB();" />
+        </label>
+      `).join("");
+    }
+    window.switchTab = (id) => { activeTab = id; renderTabs(); };
+
+    // STAFF CRUD
+    document.getElementById("staffForm").onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editStaffId").value;
+      const entry = {
+        id: id || String(Date.now()),
+        name: document.getElementById("sName").value.trim(),
+        mobile: document.getElementById("sMobile").value.trim(),
+        staffId: document.getElementById("sStaffId").value.trim(),
+        empId: document.getElementById("sEmpId").value.trim(),
+        subject: document.getElementById("sSubject").value.trim(),
+        className: document.getElementById("sClass").value.trim(),
+        charge: document.getElementById("sCharge").value.trim()
+      };
+      if (id) {
+        const i = db.staff.findIndex(x => x.id === id);
+        if (i >= 0) db.staff[i] = entry;
+      } else db.staff.push(entry);
+      resetStaffForm(); saveDB();
+    };
+    function resetStaffForm() {
+      ["editStaffId","sName","sMobile","sStaffId","sEmpId","sSubject","sClass","sCharge"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("staffFormTitle").textContent = "Staff Add / Edit";
+      document.getElementById("saveStaffBtn").textContent = "Save Staff";
+      document.getElementById("cancelStaffBtn").style.display = "none";
+    }
+    document.getElementById("cancelStaffBtn").onclick = resetStaffForm;
+    window.editStaff = (id) => {
+      const s = staffById(id); if (!s) return;
+      editStaffId.value = s.id; sName.value = s.name; sMobile.value = s.mobile || "";
+      sStaffId.value = s.staffId || ""; sEmpId.value = s.empId || ""; sSubject.value = s.subject || "";
+      sClass.value = s.className || ""; sCharge.value = s.charge || "";
+      staffFormTitle.textContent = "Edit Staff"; saveStaffBtn.textContent = "Update"; cancelStaffBtn.style.display = "inline-block";
+      switchTab("tab_staff");
+    };
+    window.deleteStaff = (id) => {
+      if (!confirm("Staff delete karein?")) return;
+      db.staff = db.staff.filter(s => s.id !== id);
+      saveDB();
+    };
+    function renderStaff() {
+      document.getElementById("staffBody").innerHTML = db.staff.map(s => `
+        <tr>
+          <td><b>${s.name}</b></td><td>${s.mobile || "-"}</td><td>${s.staffId || "-"}</td><td>${s.empId || "-"}</td>
+          <td>${s.subject || "-"}</td><td>${s.className || "-"}</td><td>${s.charge ? `<span class="badge">${s.charge}</span>` : "-"}</td>
+          <td class="no-print" style="white-space:nowrap;">
+            <button class="small" onclick="editStaff('${s.id}')">Edit</button>
+            <button class="small danger" onclick="deleteStaff('${s.id}')">Del</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="8">Abhi koi staff add nahi hai.</td></tr>`;
+    }
+
+    // CHARGES
+    function renderChargeStaffSelect() {
+      const sel = document.getElementById("cStaffSelect");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- Staff Select Karein --</option>` +
+        db.staff.map(s => `<option value="${s.id}">${s.name} (${s.subject || "Staff"})</option>`).join("");
+      if (prev) sel.value = prev;
+    }
+    document.getElementById("saveChargeBtn").onclick = () => {
+      const name = document.getElementById("cName").value.trim();
+      if (!name) return;
+      const id = document.getElementById("editChargeId").value;
+      const entry = {
+        id: id || String(Date.now()),
+        name,
+        staffId: document.getElementById("cStaffSelect").value,
+        note: document.getElementById("cNote").value.trim()
+      };
+      if (id) {
+        const i = db.charges.findIndex(x => x.id === id);
+        if (i >= 0) db.charges[i] = entry;
+      } else db.charges.push(entry);
+      editChargeId.value = ""; cName.value = ""; cNote.value = ""; cancelChargeBtn.style.display = "none";
+      saveDB();
+    };
+    document.getElementById("cancelChargeBtn").onclick = () => {
+      editChargeId.value = ""; cName.value = ""; cNote.value = ""; cancelChargeBtn.style.display = "none";
+    };
+    window.editCharge = (id) => {
+      const c = db.charges.find(x => x.id === id); if (!c) return;
+      editChargeId.value = c.id; cName.value = c.name; cStaffSelect.value = c.staffId || ""; cNote.value = c.note || "";
+      cancelChargeBtn.style.display = "inline-block";
+    };
+    window.deleteCharge = (id) => {
+      if (!confirm("Charge delete karein?")) return;
+      db.charges = db.charges.filter(x => x.id !== id); saveDB();
+    };
+    function renderCharges() {
+      document.getElementById("chargesBody").innerHTML = db.charges.map(c => {
+        const st = staffById(c.staffId);
+        return `<tr>
+          <td><b>${c.name}</b></td>
+          <td>${st ? `${st.name} <span class="badge">${st.mobile || ""}</span>` : "Unassigned"}</td>
+          <td>${c.note || "-"}</td>
+          <td class="no-print" style="white-space:nowrap;">
+            <button class="small" onclick="editCharge('${c.id}')">Edit</button>
+            <button class="small danger" onclick="deleteCharge('${c.id}')">Del</button>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="4">Abhi koi charge add nahi hai.</td></tr>`;
+    }
+
+    // CLASS TIMETABLE
+    document.getElementById("addClassBtn").onclick = () => {
+      const cn = document.getElementById("newClassName").value.trim();
+      if (!cn) return;
+      if (!db.classes.includes(cn)) db.classes.push(cn);
+      document.getElementById("newClassName").value = "";
+      document.getElementById("classTtSelect").value = cn;
+      saveDB();
+    };
+    document.getElementById("addPeriodBtn").onclick = () => { db.periodsCount = (db.periodsCount || 6) + 1; saveDB(); };
+    document.getElementById("classTtSelect").onchange = renderClassTT;
+
+    function renderClassTT() {
+      const sel = document.getElementById("classTtSelect");
+      const cur = sel.value || db.classes[0] || "10-A";
+      sel.innerHTML = db.classes.map(c => `<option value="${c}" ${c === cur ? "selected" : ""}>${c}</option>`).join("");
+      const cls = sel.value || cur;
+      const pCount = db.periodsCount || 6;
+
+      let html = `<table><thead><tr><th>Day</th>`;
+      for (let p = 1; p <= pCount; p++) html += `<th>P${p}</th>`;
+      html += `</tr></thead><tbody>`;
+
+      DAYS.forEach(d => {
+        html += `<tr><td><b>${d}</b></td>`;
+        for (let p = 1; p <= pCount; p++) {
+          const k = `${cls}|${d}|${p}`;
+          const slot = db.timetable[k] || { subject: "", staffId: "" };
+          const opts = `<option value="">-- Teacher --</option>` + db.staff.map(s =>
+            `<option value="${s.id}" ${s.id === slot.staffId ? "selected" : ""}>${s.name}</option>`
+          ).join("");
+          html += `<td>
+            <input value="${slot.subject || ""}" placeholder="Subject" style="width:100%;margin-bottom:4px;padding:4px 6px;"
+              onchange="setSlot('${k}','subject',this.value)" />
+            <select style="width:100%;padding:4px 6px;" onchange="setSlot('${k}','staffId',this.value)">${opts}</select>
+          </td>`;
+        }
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById("classTtBox").innerHTML = html;
+    }
+    window.setSlot = (k, field, val) => {
+      db.timetable[k] = { ...(db.timetable[k] || {}), [field]: val };
+      saveDB();
+    };
+
+    // TEACHER TIMETABLE
+    document.getElementById("teacherTtSelect").onchange = renderTeacherTT;
+    function renderTeacherTT() {
+      const sel = document.getElementById("teacherTtSelect");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- Teacher Select Karein --</option>` +
+        db.staff.map(s => `<option value="${s.id}" ${s.id === prev ? "selected" : ""}>${s.name}</option>`).join("");
+      const tid = sel.value;
+      if (!tid) { document.getElementById("teacherTtBox").innerHTML = "Upar se teacher select karein."; return; }
+      const pCount = db.periodsCount || 6;
+
+      let html = `<table><thead><tr><th>Day</th>`;
+      for (let p = 1; p <= pCount; p++) html += `<th>P${p}</th>`;
+      html += `</tr></thead><tbody>`;
+
+      DAYS.forEach(d => {
+        html += `<tr><td><b>${d}</b></td>`;
+        for (let p = 1; p <= pCount; p++) {
+          const matches = [];
+          db.classes.forEach(cls => {
+            const slot = db.timetable[`${cls}|${d}|${p}`];
+            if (slot && slot.staffId === tid) matches.push(`${cls} (${slot.subject || "-"})`);
+          });
+          html += `<td>${matches.length ? matches.map(m => `<span class="badge">${m}</span>`).join("") : "<span style='color:#999'>Free</span>"}</td>`;
+        }
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById("teacherTtBox").innerHTML = html;
+    }
+
+    // BACKUP / RESTORE
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `school-principal-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+    };
+    document.getElementById("importJsonInput").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const data = JSON.parse(await f.text());
+      db = { ...DEFAULT_DATA, ...data }; saveDB();
+    };
+
+    function renderAll() {
+      renderTabs(); renderStaff(); renderChargeStaffSelect(); renderCharges(); renderClassTT(); renderTeacherTT();
+    }
+    renderAll();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

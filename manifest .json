@@ -1,0 +1,22 @@
+{
+  "name": "School Principal Desk",
+  "short_name": "Principal Desk",
+  "description": "Offline staff directory, charges, and editable class/teacher timetables",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#1f4e78",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3eb.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/512x512/1f3eb.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
